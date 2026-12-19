@@ -1,0 +1,72 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+}
+
+enum MediaProcessingStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id           String         @id @default(uuid())
+  name         String?
+  email        String         @unique
+  passwordHash String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  media        Media[]
+  conversations Conversation[]
+}
+
+model Media {
+  id             String                @id @default(uuid())
+  userId         String?
+  originalName   String
+  filename       String                @unique
+  mimetype       String
+  size           Int
+  url            String
+  mediaType      String
+  processingStatus MediaProcessingStatus @default(PENDING)
+  extractedText  String?               @db.Text
+  analysis       String?               @db.Text
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  user           User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model Conversation {
+  id        String    @id @default(uuid())
+  userId    String?
+  title     String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  messages  Message[]
+}
+
+model Message {
+  id             String      @id @default(uuid())
+  conversationId String
+  role           MessageRole
+  content        String      @db.Text
+  createdAt      DateTime    @default(now())
+
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+}
